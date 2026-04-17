@@ -7,7 +7,11 @@ type ApplyPayload = {
   phone?: string;
   email?: string;
   message?: string;
+  course?: string;
 };
+
+const DEFAULT_APPS_SCRIPT_WEBHOOK_URL =
+  "https://script.google.com/macros/s/AKfycbyoUiyen574RDZlAmXfag2IcsSDA1QS3keO1uqHy0bMnuzvJOjZomrcZf8MwYE-INPu/exec";
 
 const REQUIRED_ENV = [
   "GOOGLE_CLIENT_EMAIL",
@@ -31,6 +35,7 @@ export async function POST(req: Request) {
     const phone = body.phone?.trim() || "";
     const email = body.email?.trim() || "";
     const message = body.message?.trim() || "";
+    const course = body.course?.trim() || "Website";
 
     if (!name || !phone || !email || !message) {
       return NextResponse.json(
@@ -39,7 +44,9 @@ export async function POST(req: Request) {
       );
     }
 
-    const appsScriptWebhook = process.env.APPS_SCRIPT_WEBHOOK_URL?.trim();
+    const appsScriptWebhook =
+      process.env.APPS_SCRIPT_WEBHOOK_URL?.trim() ||
+      DEFAULT_APPS_SCRIPT_WEBHOOK_URL;
     if (appsScriptWebhook) {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 15000);
@@ -48,7 +55,14 @@ export async function POST(req: Request) {
         webhookRes = await fetch(appsScriptWebhook, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, phone, email, call: email, message }),
+          body: JSON.stringify({
+            name,
+            phone,
+            email,
+            call: email,
+            message,
+            course,
+          }),
           signal: controller.signal,
         });
       } catch (error) {
